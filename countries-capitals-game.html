@@ -464,6 +464,14 @@ body::before{
       <div class="badge badge-success" id="waitMsg" style="margin-bottom:.75rem;">
         <span class="dot dot-blink"></span><span>Waiting for players…</span>
       </div>
+      <div id="deckRow" style="display:flex;align-items:center;gap:.5rem;margin-bottom:.6rem;font-size:.8rem;color:var(--gray);">
+        <span style="font-weight:700;white-space:nowrap;">⏱ Round length:</span>
+        <select id="deckSize" class="field" style="margin-bottom:0;flex:1;">
+          <option value="10">Quick · 10 pairs</option>
+          <option value="16" selected>Standard · 16 pairs</option>
+          <option value="26">Full · 26 pairs</option>
+        </select>
+      </div>
       <div class="btn-row">
         <button class="btn btn-green" id="btnStart" disabled style="flex:1">▶ Start Game</button>
         <button class="btn btn-red btn-sm" id="btnCancel">✕ Leave</button>
@@ -495,6 +503,8 @@ var FB_CONFIG={
 };
 var db;
 window.addEventListener('load',function(){
+  var savedName=localStorage.getItem('ccg_name');
+  if(savedName){ var nm=document.getElementById('myName'); if(nm) nm.value=savedName; }
   try{
     firebase.initializeApp(FB_CONFIG);
     db=firebase.database();
@@ -543,6 +553,7 @@ var PAIRS=[
 var myId='', myName='', roomCode='', isHost=false;
 var G=null, selCard=null;
 var roomRef=null, gameRef=null;
+var _lastSnap='';
 
 // ══════════════════════════════════════════════════════════
 // UTILS
@@ -561,6 +572,9 @@ function shuffle(a){
   return b;
 }
 function dc(o){ return JSON.parse(JSON.stringify(o)); }
+// Escape user-controlled text before it ever touches innerHTML (prevents stored XSS via names).
+var ESC_MAP={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return ESC_MAP[c]; }); }
 
 function mk(tag,cls,html){
   var d=document.createElement(tag);
@@ -592,7 +606,7 @@ function addLog(msg){
   if(!G) return;
   if(!Array.isArray(G.log)) G.log=[];
   G.log.unshift(msg);
-  if(G.log.length>60) G.log.length=60;
+  if(G.log.length>50) G.log.length=50;
 }
 
 // ══════════════════════════════════════════════════════════
@@ -617,15 +631,27 @@ function wireButtons(){
 function doCreate(){
   var name=document.getElementById('myName').value.trim();
   if(!name){ setLobbyMsg('Please enter your name.','badge-error'); return; }
-  myName=name; myId=uid(); isHost=true; roomCode=genCode();
-  roomRef=db.ref('ccg/'+roomCode);
-  roomRef.set({
-    status:'waiting', host:myId,
-    players:{ [myId]:{id:myId,name:name,joined:Date.now()} }
-  }).then(function(){
-    document.getElementById('codeDisplay').textContent=roomCode;
-    hide('s1'); show('s2');
-    listenWaiting();
+  myName=esc(name); myId=uid(); isHost=true;
+  localStorage.setItem('ccg_name',myName);
+  attemptCreate(0);
+}
+// Guard against the (astronomically rare) room-code collision overwriting a live game.
+function attemptCreate(tries){
+  if(tries>5){ setLobbyMsg('Could not create a room. Please try again.','badge-error'); return; }
+  roomCode=genCode();
+  var ref=db.ref('ccg/'+roomCode);
+  ref.once('value').then(function(snap){
+    if(snap.exists()){ attemptCreate(tries+1); return; }
+    roomRef=ref;
+    roomRef.set({
+      status:'waiting', host:myId,
+      players:{ [myId]:{id:myId,name:myName,joined:Date.now()} }
+    }).then(function(){
+      setupDisconnect();
+      document.getElementById('codeDisplay').textContent=roomCode;
+      hide('s1'); show('s2');
+      listenWaiting();
+    }).catch(function(e){ setLobbyMsg('Error: '+e.message,'badge-error'); });
   }).catch(function(e){ setLobbyMsg('Error: '+e.message,'badge-error'); });
 }
 
@@ -637,7 +663,8 @@ function doJoin(){
   var code=document.getElementById('joinCode').value.trim().toUpperCase();
   if(!name){ setLobbyMsg('Please enter your name.','badge-error'); return; }
   if(code.length!==6){ setLobbyMsg('Enter a valid 6-character room code.','badge-error'); return; }
-  myName=name; myId=uid(); isHost=false; roomCode=code;
+  myName=esc(name); myId=uid(); isHost=false; roomCode=code;
+  localStorage.setItem('ccg_name',myName);
   roomRef=db.ref('ccg/'+roomCode);
   roomRef.once('value').then(function(snap){
     if(!snap.exists()) return Promise.reject('Room not found. Check the code and try again.');
@@ -645,8 +672,9 @@ function doJoin(){
     if(d.status!=='waiting') return Promise.reject('This game has already started.');
     var count=Object.keys(d.players||{}).length;
     if(count>=4) return Promise.reject('Room is full (max 4 players).');
-    return roomRef.child('players/'+myId).set({id:myId,name:name,joined:Date.now()});
+    return roomRef.child('players/'+myId).set({id:myId,name:myName,joined:Date.now()});
   }).then(function(){
+    setupDisconnect();
     document.getElementById('codeDisplay').textContent=roomCode;
     hide('s1'); show('s2');
     listenWaiting();
@@ -669,6 +697,15 @@ function doShare(){
     navigator.share({ title:'Countries & Capitals', text:'Join my game! Code: '+roomCode,
       url:location.href });
   } else doCopy();
+}
+
+// ══════════════════════════════════════════════════════════
+// PRESENCE — drop player node if the tab closes while in the lobby
+// ══════════════════════════════════════════════════════════
+function setupDisconnect(){
+  if(roomRef&&myId){
+    try{ roomRef.child('players/'+myId).onDisconnect().remove(); }catch(e){}
+  }
 }
 
 // ══════════════════════════════════════════════════════════
@@ -720,6 +757,8 @@ function listenWaiting(){
 
     var sb=document.getElementById('btnStart');
     if(sb) sb.disabled=!(isHost&&n>=2);
+    var ds=document.getElementById('deckSize');
+    if(ds) ds.disabled=!isHost;   // only the host's choice is used
   });
 }
 
@@ -733,10 +772,14 @@ function doStart(){
     var players=Object.values(d.players||{}).sort(function(a,b){ return a.joined-b.joined; });
     var n=players.length;
 
-    // Build full 52-card deck
+    // Build the deck from a randomized subset of pairs (host-chosen round length)
+    var dsEl=document.getElementById('deckSize');
+    var size=dsEl?parseInt(dsEl.value,10):16;
+    if(!(size>0)||size>PAIRS.length) size=PAIRS.length;
+    var chosen=shuffle(PAIRS).slice(0,size);
     var deck=shuffle(
-      PAIRS.map(function(p,i){ return {id:'c'+i,type:'country',val:i,display:p.country,pairId:'k'+i}; })
-      .concat(PAIRS.map(function(p,i){ return {id:'k'+i,type:'capital',val:i,display:p.capital,pairId:'c'+i}; }))
+      chosen.map(function(p,i){ return {id:'c'+i,type:'country',val:i,display:p.country,pairId:'k'+i}; })
+      .concat(chosen.map(function(p,i){ return {id:'k'+i,type:'capital',val:i,display:p.capital,pairId:'c'+i}; }))
     );
 
     // Deal evenly
@@ -750,6 +793,7 @@ function doStart(){
 
     var gs={
       phase:'matching',
+      deckSize:size,
       players:d.players,
       playerOrder:playerOrder,
       hands:hands,
@@ -775,10 +819,16 @@ function enterGame(gs){
   G=gs;
   normalizeState(G);
   selCard=null;
+  _lastSnap='';
   hide('s1'); hide('s2'); show('s3');
   gameRef=db.ref('ccg/'+roomCode+'/gameState');
   gameRef.on('value',function(snap){
     if(!snap.exists()) return;
+    // Skip re-render when the broadcast is byte-identical to the last one we processed
+    // (Firebase echoes our own writes and may re-fire on unrelated parent activity).
+    var raw=JSON.stringify(snap.val());
+    if(raw===_lastSnap) return;
+    _lastSnap=raw;
     var prevPhase=G?G.phase:null;
     G=dc(snap.val());
     // Firebase converts JS arrays to objects with numeric keys in nested structures.
@@ -846,23 +896,27 @@ function render(){
 // PHASE 1 — MATCHING
 // ══════════════════════════════════════════════════════════
 function renderMatching(area){
-  console.log('[PHASE1] myId=',myId,'playerOrder=',G.playerOrder,'matchingDone=',G.matchingDone);
-  console.log('[PHASE1] hands type:', typeof G.hands, G.hands ? typeof G.hands[myId] : 'no hands');
-  if(G.hands && G.hands[myId]) console.log('[PHASE1] myHand isArray:', Array.isArray(G.hands[myId]), 'len:', G.hands[myId].length !== undefined ? G.hands[myId].length : Object.keys(G.hands[myId]).length);
   // Transition check
   var allDone=G.playerOrder.every(function(pid){ return G.matchingDone[pid]; });
   if(allDone){
-    G.phase='playing';
-    G.revealer=nextRevealer(null);
-    G.revealedCard=null; G.revealedBy=null; G.checkingIndex=null;
-    addLog('✅ All players finished matching! Phase 2: Reveal & Match begins.');
-    pushState(); return;
+    // Single authority (host) commits the transition so concurrent full-state
+    // writes from every viewer can't clobber each other.
+    if(isHost){
+      G.phase='playing';
+      G.revealer=nextRevealer(null);
+      G.revealedCard=null; G.revealedBy=null; G.checkingIndex=null;
+      addLog('✅ All players finished matching! Phase 2: Reveal & Match begins.');
+      pushState();
+    } else {
+      area.appendChild(mk('div','badge badge-info','⏳ Everyone\'s done — starting Phase 2…'));
+    }
+    return;
   }
 
   // Find current player (always scan from 0)
   var ci=0;
   while(ci<G.playerOrder.length&&G.matchingDone[G.playerOrder[ci]]) ci++;
-  if(ci>=G.playerOrder.length){ pushState(); return; }
+  if(ci>=G.playerOrder.length){ if(isHost) pushState(); return; }
   G.matchingIndex=ci;
   var curPid=G.playerOrder[ci];
   var isMe=curPid===myId;
@@ -926,8 +980,6 @@ function renderMatching(area){
 }
 
 function onMatchClick(card){
-  console.log('[MATCH] clicked:', card.id, card.display, '| selCard:', selCard?selCard.id:'null');
-  console.log('[MATCH] pairId check:', selCard?selCard.pairId:'N/A', '=== card.id:', card.id, '->', selCard?selCard.pairId===card.id:'N/A');
   if(!selCard){ selCard=card; render(); return; }
   if(selCard.id===card.id){ selCard=null; render(); return; }
   if(selCard.pairId===card.id){
@@ -962,7 +1014,11 @@ function finishMatching(){
 // ══════════════════════════════════════════════════════════
 function renderPlaying(area){
   checkWinners();
-  if(G.phase==='done'){ pushState(); return; }
+  if(G.phase==='done'){
+    if(isHost) pushState();
+    else area.appendChild(mk('div','badge badge-info','⏳ Wrapping up the round…'));
+    return;
+  }
 
   var revPid=G.revealer;
   var amRev=revPid===myId&&!G.revealedCard;
@@ -1181,10 +1237,46 @@ function renderDone(area){
     area.appendChild(lp);
   }
 
-  var playAgainBtn=mk('button','btn btn-navy btn-w');
-  playAgainBtn.textContent='🔄 Play Again';
-  playAgainBtn.onclick=function(){ location.reload(); };
-  area.appendChild(playAgainBtn);
+  if(isHost){
+    var rematchBtn=mk('button','btn btn-green btn-w');
+    rematchBtn.style.marginBottom='.4rem';
+    rematchBtn.textContent='🔄 Rematch — Same Players';
+    rematchBtn.onclick=doRematch;
+    area.appendChild(rematchBtn);
+  } else {
+    area.appendChild(mk('div','badge badge-info','⏳ Waiting for the host to start a rematch…'));
+  }
+  var leaveBtn=mk('button','btn btn-ghost btn-w');
+  leaveBtn.style.marginTop='.4rem';
+  leaveBtn.textContent='🚪 Leave';
+  leaveBtn.onclick=function(){ location.reload(); };
+  area.appendChild(leaveBtn);
+}
+
+// Host re-deals a fresh round to the existing players; every client's gameState
+// listener picks up the new 'matching' phase and re-enters automatically.
+function doRematch(){
+  if(!isHost||!gameRef) return;
+  var players=G.players, order=G.playerOrder.slice(), n=order.length;
+  var size=G.deckSize||16;
+  if(!(size>0)||size>PAIRS.length) size=Math.min(16,PAIRS.length);
+  var chosen=shuffle(PAIRS).slice(0,size);
+  var deck=shuffle(
+    chosen.map(function(p,i){ return {id:'c'+i,type:'country',val:i,display:p.country,pairId:'k'+i}; })
+    .concat(chosen.map(function(p,i){ return {id:'k'+i,type:'capital',val:i,display:p.capital,pairId:'c'+i}; }))
+  );
+  var hands={}; order.forEach(function(pid){ hands[pid]=[]; });
+  deck.forEach(function(card,i){ hands[order[i%n]].push(card); });
+  var removedPairs={}, matchingDone={};
+  order.forEach(function(pid){ removedPairs[pid]=[]; matchingDone[pid]=false; });
+  gameRef.set({
+    phase:'matching', deckSize:size,
+    players:players, playerOrder:order, hands:hands,
+    removedPairs:removedPairs, matchingDone:matchingDone, matchingIndex:0,
+    revealer:order[0], revealedCard:null, revealedBy:null, checkingIndex:null,
+    winners:[],
+    log:['🔄 New round started! Phase 1: Match your country ↔ capital pairs.']
+  });
 }
 
 // ══════════════════════════════════════════════════════════
