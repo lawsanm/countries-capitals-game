@@ -1,0 +1,1281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>🌍 Countries & Capitals</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+/* ── TOKENS ── */
+:root{
+  --navy:#0f2744;
+  --navy2:#1a3a5c;
+  --parchment:#fdf6e3;
+  --parchment2:#f5ead0;
+  --gold:#c9920a;
+  --gold-light:#f0c040;
+  --cobalt:#1a5fa8;
+  --cobalt-bg:#e8f1fb;
+  --cobalt-border:#93c2f0;
+  --amethyst:#6b21a8;
+  --amethyst-bg:#f3e8ff;
+  --amethyst-border:#c4b5fd;
+  --green:#15803d;
+  --green-bg:#dcfce7;
+  --red:#b91c1c;
+  --red-bg:#fee2e2;
+  --amber:#b45309;
+  --amber-bg:#fef3c7;
+  --gray:#64748b;
+  --border:#d4c9a8;
+  --shadow:0 4px 20px rgba(15,39,68,.13);
+  --shadow-sm:0 2px 8px rgba(15,39,68,.10);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{
+  font-family:'Inter',sans-serif;
+  background:var(--navy);
+  color:var(--navy);
+  min-height:100vh;
+  overflow-x:hidden;
+}
+
+/* ── BACKGROUND PATTERN ── */
+body::before{
+  content:'';
+  position:fixed;inset:0;
+  background-image:
+    radial-gradient(circle at 20% 30%, rgba(100,160,255,.07) 0%, transparent 50%),
+    radial-gradient(circle at 80% 70%, rgba(180,100,255,.05) 0%, transparent 50%);
+  pointer-events:none;
+  z-index:0;
+}
+
+/* ── HEADER ── */
+.hdr{
+  text-align:center;
+  padding:1.5rem 1rem .8rem;
+  position:relative;z-index:1;
+}
+.hdr-title{
+  font-family:'Playfair Display',serif;
+  font-size:clamp(1.6rem,5vw,2.4rem);
+  font-weight:900;
+  color:var(--parchment);
+  letter-spacing:-.02em;
+  line-height:1.1;
+}
+.hdr-title span{color:var(--gold-light);}
+.hdr-sub{
+  font-size:.75rem;
+  color:rgba(253,246,227,.5);
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  margin-top:.25rem;
+  font-weight:500;
+}
+
+/* ── APP SHELL ── */
+.app{
+  max-width:640px;
+  margin:0 auto;
+  padding:.5rem .75rem 2rem;
+  position:relative;z-index:1;
+  display:flex;flex-direction:column;gap:.75rem;
+}
+
+/* ── SCREENS ── */
+.screen{display:none;}
+.screen.active{display:flex;flex-direction:column;gap:.75rem;}
+
+/* ── CARD / PANEL ── */
+.panel{
+  background:var(--parchment);
+  border-radius:16px;
+  padding:1.4rem;
+  box-shadow:var(--shadow);
+  border:1px solid var(--border);
+}
+.panel-sm{padding:1rem 1.2rem;}
+.panel h2{
+  font-family:'Playfair Display',serif;
+  font-size:1.15rem;
+  font-weight:700;
+  color:var(--navy);
+  margin-bottom:1rem;
+}
+
+/* ── FORM ── */
+.field{
+  width:100%;
+  padding:.6rem .85rem;
+  border:1.5px solid var(--border);
+  border-radius:10px;
+  font-size:.92rem;
+  font-family:'Inter',sans-serif;
+  background:white;
+  color:var(--navy);
+  transition:border-color .15s;
+  margin-bottom:.6rem;
+}
+.field:focus{outline:none;border-color:var(--cobalt);}
+.field-code{
+  text-transform:uppercase;
+  letter-spacing:.3em;
+  text-align:center;
+  font-size:1.1rem;
+  font-weight:700;
+}
+
+/* ── BUTTONS ── */
+.btn{
+  padding:.6rem 1.2rem;
+  border:none;border-radius:10px;
+  font-size:.88rem;font-weight:700;
+  font-family:'Inter',sans-serif;
+  cursor:pointer;
+  transition:all .15s;
+  display:inline-flex;align-items:center;justify-content:center;gap:.35rem;
+}
+.btn:active{transform:scale(.97);}
+.btn-navy{background:var(--navy);color:var(--parchment);}
+.btn-navy:hover:not([disabled]){background:var(--navy2);}
+.btn-green{background:var(--green);color:white;}
+.btn-green:hover:not([disabled]){background:#166534;}
+.btn-red{background:var(--red);color:white;}
+.btn-red:hover{background:#991b1b;}
+.btn-ghost{background:var(--parchment2);color:var(--navy);border:1px solid var(--border);}
+.btn-ghost:hover{background:var(--border);}
+.btn-gold{background:var(--gold);color:white;}
+.btn-gold:hover:not([disabled]){background:#a37408;}
+.btn[disabled]{opacity:.45;cursor:not-allowed;}
+.btn-w{width:100%;}
+.btn-sm{padding:.38rem .8rem;font-size:.78rem;}
+.btn-row{display:flex;gap:.5rem;flex-wrap:wrap;}
+
+/* ── STATUS BADGES ── */
+.badge{
+  border-radius:8px;
+  padding:.45rem .8rem;
+  font-size:.8rem;
+  font-weight:600;
+  display:flex;align-items:center;gap:.4rem;
+}
+.badge-info{background:var(--cobalt-bg);color:var(--cobalt);border:1px solid var(--cobalt-border);}
+.badge-success{background:var(--green-bg);color:var(--green);border:1px solid #86efac;}
+.badge-warn{background:var(--amber-bg);color:var(--amber);border:1px solid #fcd34d;}
+.badge-error{background:var(--red-bg);color:var(--red);border:1px solid #fca5a5;}
+.badge-wait{background:rgba(253,246,227,.12);color:rgba(253,246,227,.8);border:1px solid rgba(253,246,227,.2);}
+
+/* ── ROOM CODE DISPLAY ── */
+.code-block{
+  background:var(--navy);
+  border-radius:12px;
+  padding:1rem;
+  text-align:center;
+  margin:.25rem 0 .75rem;
+}
+.code-letters{
+  font-family:'Playfair Display',serif;
+  font-size:2.4rem;
+  font-weight:900;
+  letter-spacing:.25em;
+  color:var(--gold-light);
+  line-height:1;
+}
+.code-hint{font-size:.7rem;color:rgba(253,246,227,.5);margin-top:.3rem;letter-spacing:.05em;}
+
+/* ── PLAYER LIST ── */
+.player-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:.5rem;}
+.player-chip{
+  background:white;
+  border:2px solid var(--border);
+  border-radius:10px;
+  padding:.6rem .75rem;
+  text-align:center;
+  transition:all .2s;
+}
+.player-chip.active{border-color:var(--gold);background:#fffbeb;}
+.player-chip.won{border-color:var(--green);background:var(--green-bg);}
+.player-chip .pname{font-size:.82rem;font-weight:700;color:var(--navy);}
+.player-chip .pstat{font-size:.68rem;color:var(--gray);margin-top:.15rem;}
+.you-tag{
+  font-size:.58rem;padding:.1rem .28rem;
+  border-radius:5px;background:var(--cobalt);color:white;
+  font-weight:700;margin-left:.2rem;vertical-align:middle;
+}
+.won-tag{
+  font-size:.58rem;padding:.1rem .28rem;
+  border-radius:5px;background:var(--green);color:white;
+  font-weight:700;margin-left:.2rem;vertical-align:middle;
+}
+
+/* ── PHASE BANNER ── */
+.phase-banner{
+  background:var(--navy);
+  color:var(--parchment);
+  border-radius:12px;
+  padding:.6rem 1rem;
+  font-size:.8rem;
+  font-weight:600;
+  text-align:center;
+  letter-spacing:.03em;
+}
+.phase-banner .ph{color:var(--gold-light);font-family:'Playfair Display',serif;font-size:.95rem;}
+
+/* ── HAND ── */
+.hand-wrap{
+  background:white;
+  border-radius:13px;
+  padding:.85rem;
+  border:1.5px solid var(--border);
+}
+.hand-header{
+  display:flex;justify-content:space-between;align-items:center;
+  font-size:.73rem;font-weight:700;color:var(--gray);
+  text-transform:uppercase;letter-spacing:.07em;
+  margin-bottom:.7rem;
+}
+.cards-grid{
+  display:flex;flex-wrap:wrap;gap:.4rem;
+}
+
+/* ── PLAYING CARDS ── */
+.card{
+  min-width:82px;max-width:120px;
+  flex:1 0 82px;
+  height:74px;
+  border-radius:10px;
+  border:2px solid var(--border);
+  background:white;
+  display:flex;align-items:center;justify-content:center;
+  font-size:.69rem;font-weight:700;
+  cursor:pointer;
+  transition:all .18s;
+  text-align:center;
+  padding:.3rem .4rem;
+  line-height:1.3;
+  user-select:none;
+  position:relative;
+  overflow:hidden;
+}
+.card::before{
+  content:'';
+  position:absolute;inset:0;
+  opacity:.06;
+  border-radius:inherit;
+}
+.card-country{
+  color:var(--cobalt);
+  border-color:var(--cobalt-border);
+  background:var(--cobalt-bg);
+}
+.card-country::before{background:var(--cobalt);}
+.card-capital{
+  color:var(--amethyst);
+  border-color:var(--amethyst-border);
+  background:var(--amethyst-bg);
+}
+.card-capital::before{background:var(--amethyst);}
+.card:hover{
+  transform:translateY(-4px);
+  box-shadow:0 8px 20px rgba(0,0,0,.12);
+}
+.card.selected{
+  border-color:var(--gold)!important;
+  background:#fffbeb!important;
+  color:var(--gold)!important;
+  transform:translateY(-6px)!important;
+  box-shadow:0 10px 24px rgba(201,146,10,.25)!important;
+}
+.card.readonly{cursor:default;opacity:.85;}
+.card.readonly:hover{transform:none;box-shadow:none;}
+.card-type-label{
+  position:absolute;top:3px;right:5px;
+  font-size:.52rem;font-weight:700;opacity:.5;text-transform:uppercase;letter-spacing:.04em;
+}
+
+/* ── REVEALED CARD ── */
+.revealed-zone{
+  background:linear-gradient(135deg,#fffbeb,#fef3c7);
+  border:2px solid var(--gold);
+  border-radius:13px;
+  padding:.9rem;
+  text-align:center;
+}
+.revealed-label{font-size:.7rem;font-weight:700;color:var(--amber);text-transform:uppercase;letter-spacing:.07em;margin-bottom:.5rem;}
+.revealed-card{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:110px;height:78px;
+  border-radius:11px;
+  border:3px solid var(--gold);
+  background:white;
+  font-size:.85rem;font-weight:800;
+  padding:.4rem .7rem;
+  box-shadow:0 4px 16px rgba(201,146,10,.22);
+  color:var(--navy);
+  line-height:1.3;
+}
+
+/* ── PAIRS ── */
+.pairs-wrap{
+  background:white;
+  border-radius:12px;
+  padding:.8rem;
+  border:1.5px solid var(--border);
+}
+.pairs-title{font-size:.72rem;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:.07em;margin-bottom:.5rem;}
+.pair-pill{
+  display:inline-flex;align-items:center;gap:.2rem;
+  background:var(--green-bg);
+  border:1px solid #86efac;
+  border-radius:20px;
+  padding:.15rem .5rem;
+  font-size:.66rem;color:var(--green);font-weight:600;
+  margin:.1rem;
+}
+.pair-owner{font-size:.65rem;color:var(--gray);font-weight:600;margin:.3rem 0 .15rem;}
+
+/* ── LOG ── */
+.log-box{
+  background:rgba(15,39,68,.05);
+  border-radius:9px;
+  padding:.45rem .65rem;
+  max-height:90px;
+  overflow-y:auto;
+  font-size:.7rem;color:var(--gray);line-height:1.55;
+}
+.log-box div{border-bottom:1px solid rgba(0,0,0,.05);padding:.04rem 0;}
+.log-box div:last-child{border:none;}
+
+/* ── DONE SCREEN ── */
+.winner-hero{
+  background:linear-gradient(135deg,var(--navy),var(--navy2));
+  border-radius:16px;
+  padding:1.5rem;
+  text-align:center;
+  border:2px solid var(--gold);
+  box-shadow:var(--shadow);
+}
+.winner-trophy{font-size:2.5rem;line-height:1;margin-bottom:.4rem;}
+.winner-name{
+  font-family:'Playfair Display',serif;
+  font-size:1.6rem;font-weight:900;
+  color:var(--gold-light);
+}
+.winner-sub{font-size:.78rem;color:rgba(253,246,227,.6);margin-top:.2rem;}
+
+.scores-table{width:100%;border-collapse:collapse;font-size:.82rem;margin:.8rem 0;}
+.scores-table th{
+  background:var(--parchment2);
+  padding:.4rem .65rem;
+  text-align:left;
+  color:var(--gray);
+  font-weight:600;
+  font-size:.72rem;
+  text-transform:uppercase;
+  letter-spacing:.05em;
+}
+.scores-table td{padding:.38rem .65rem;border-bottom:1px solid var(--border);}
+.scores-table tr.winner-row td{color:var(--green);font-weight:700;}
+
+/* ── ONLINE DOT ── */
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);flex-shrink:0;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+.dot-blink{animation:blink 1.4s infinite;}
+
+/* ── DIVIDER ── */
+.divider{
+  display:flex;align-items:center;gap:.6rem;
+  margin:.4rem 0;
+  font-size:.7rem;color:var(--gray);font-weight:600;text-transform:uppercase;letter-spacing:.07em;
+}
+.divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* ── MOBILE ── */
+@media(max-width:400px){
+  .card{min-width:70px;height:64px;font-size:.63rem;}
+  .code-letters{font-size:1.9rem;}
+}
+
+/* ── FLASH ── */
+#flashBar{
+  position:fixed;top:.75rem;left:50%;transform:translateX(-50%);
+  z-index:9999;min-width:220px;max-width:90vw;
+  border-radius:10px;padding:.55rem 1rem;
+  font-size:.82rem;font-weight:700;
+  text-align:center;
+  pointer-events:none;
+  opacity:0;transition:opacity .2s;
+  box-shadow:0 4px 20px rgba(0,0,0,.18);
+}
+#flashBar.show{opacity:1;}
+</style>
+</head>
+<body>
+
+<div id="flashBar"></div>
+
+<div class="hdr">
+  <div class="hdr-title">🌍 Countries <span>&</span> Capitals</div>
+  <div class="hdr-sub">Real-Time Multiplayer Card Game</div>
+</div>
+
+<div class="app">
+
+  <!-- ═══ SCREEN 1: LOBBY ═══ -->
+  <div id="s1" class="screen active">
+    <div class="panel">
+      <h2>🗺️ Join or Create a Game</h2>
+      <input class="field" id="myName" placeholder="Your name" maxlength="14" autocomplete="off"/>
+      <div class="btn-row">
+        <button class="btn btn-navy" style="flex:1" id="btnCreate">🏠 Create Room</button>
+        <button class="btn btn-ghost" style="flex:1" id="btnShowJoin">🔗 Join Room</button>
+      </div>
+      <div id="joinSection" style="display:none;margin-top:.6rem;">
+        <div class="divider">or enter code</div>
+        <input class="field field-code" id="joinCode" placeholder="XXXXXX" maxlength="6" autocomplete="off"/>
+        <button class="btn btn-navy btn-w" id="btnJoin">▶ Join</button>
+      </div>
+      <div class="badge badge-info" id="lobbyMsg" style="margin-top:.7rem;">
+        <span>ℹ️</span><span>Enter your name to get started.</span>
+      </div>
+    </div>
+    <div class="panel panel-sm" style="background:rgba(253,246,227,.07);border-color:rgba(255,255,255,.08);">
+      <div style="color:rgba(253,246,227,.55);font-size:.73rem;line-height:1.6;">
+        <b style="color:rgba(253,246,227,.8);">How to play:</b> Create a room → share the code → friends join → match country ↔ capital pairs → first to empty their hand wins!
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ SCREEN 2: WAITING ROOM ═══ -->
+  <div id="s2" class="screen">
+    <div class="panel">
+      <h2>🏠 Waiting Room</h2>
+      <div class="code-block">
+        <div class="code-letters" id="codeDisplay">------</div>
+        <div class="code-hint">Share this code with friends</div>
+      </div>
+      <div class="btn-row" style="margin-bottom:.75rem;">
+        <button class="btn btn-ghost btn-sm" id="btnCopy">📋 Copy Code</button>
+        <button class="btn btn-ghost btn-sm" id="btnShare">📤 Share</button>
+      </div>
+      <div id="waitPlayers" style="margin-bottom:.6rem;font-size:.82rem;color:var(--gray);"></div>
+      <div class="badge badge-success" id="waitMsg" style="margin-bottom:.75rem;">
+        <span class="dot dot-blink"></span><span>Waiting for players…</span>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-green" id="btnStart" disabled style="flex:1">▶ Start Game</button>
+        <button class="btn btn-red btn-sm" id="btnCancel">✕ Leave</button>
+      </div>
+      <p style="font-size:.68rem;color:var(--gray);margin-top:.5rem;text-align:center;">Need 2–4 players · Only host can start</p>
+    </div>
+  </div>
+
+  <!-- ═══ SCREEN 3: GAME ═══ -->
+  <div id="s3" class="screen"></div>
+
+</div>
+
+<!-- Firebase -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/9.23.0/firebase-app-compat.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/9.23.0/firebase-database-compat.min.js"></script>
+<script>
+// ══════════════════════════════════════════════════════════
+// FIREBASE
+// ══════════════════════════════════════════════════════════
+var FB_CONFIG={
+  apiKey:"AIzaSyD998y2X3klAXZJ11j0tVtTRZjoxXwFIEE",
+  authDomain:"programming-teacher-3e9c5.firebaseapp.com",
+  databaseURL:"https://programming-teacher-3e9c5-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId:"programming-teacher-3e9c5",
+  storageBucket:"programming-teacher-3e9c5.firebasestorage.app",
+  messagingSenderId:"5119428323",
+  appId:"1:5119428323:web:fad5a2b33f041d3448e7d6"
+};
+var db;
+window.addEventListener('load',function(){
+  try{
+    firebase.initializeApp(FB_CONFIG);
+    db=firebase.database();
+    setLobbyMsg('✅ Connected. Enter your name to begin.','badge-success');
+    wireButtons();
+  }catch(e){
+    setLobbyMsg('❌ Firebase error: '+e.message,'badge-error');
+  }
+});
+
+// ══════════════════════════════════════════════════════════
+// DATA — 26 COUNTRY / CAPITAL PAIRS
+// ══════════════════════════════════════════════════════════
+var PAIRS=[
+  {country:"France",      capital:"Paris"},
+  {country:"Japan",       capital:"Tokyo"},
+  {country:"Brazil",      capital:"Brasília"},
+  {country:"Australia",   capital:"Canberra"},
+  {country:"Germany",     capital:"Berlin"},
+  {country:"India",       capital:"New Delhi"},
+  {country:"Egypt",       capital:"Cairo"},
+  {country:"Canada",      capital:"Ottawa"},
+  {country:"China",       capital:"Beijing"},
+  {country:"Russia",      capital:"Moscow"},
+  {country:"Italy",       capital:"Rome"},
+  {country:"Spain",       capital:"Madrid"},
+  {country:"Mexico",      capital:"Mexico City"},
+  {country:"Argentina",   capital:"Buenos Aires"},
+  {country:"South Africa",capital:"Pretoria"},
+  {country:"Sri Lanka",   capital:"Colombo"},
+  {country:"Thailand",    capital:"Bangkok"},
+  {country:"Nigeria",     capital:"Abuja"},
+  {country:"Saudi Arabia",capital:"Riyadh"},
+  {country:"USA",         capital:"Washington D.C."},
+  {country:"UK",          capital:"London"},
+  {country:"Indonesia",   capital:"Jakarta"},
+  {country:"Pakistan",    capital:"Islamabad"},
+  {country:"Kenya",       capital:"Nairobi"},
+  {country:"Turkey",      capital:"Ankara"},
+  {country:"South Korea", capital:"Seoul"}
+];
+
+// ══════════════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════════════
+var myId='', myName='', roomCode='', isHost=false;
+var G=null, selCard=null;
+var roomRef=null, gameRef=null;
+
+// ══════════════════════════════════════════════════════════
+// UTILS
+// ══════════════════════════════════════════════════════════
+function uid(){ return Math.random().toString(36).slice(2,10); }
+function genCode(){
+  var c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  return Array.from({length:6},function(){ return c[Math.floor(Math.random()*c.length)]; }).join('');
+}
+function shuffle(a){
+  var b=a.slice();
+  for(var i=b.length-1;i>0;i--){
+    var j=Math.floor(Math.random()*(i+1));
+    var t=b[i]; b[i]=b[j]; b[j]=t;
+  }
+  return b;
+}
+function dc(o){ return JSON.parse(JSON.stringify(o)); }
+
+function mk(tag,cls,html){
+  var d=document.createElement(tag);
+  if(cls) d.className=cls;
+  if(html!==undefined) d.innerHTML=html;
+  return d;
+}
+function show(id){ document.getElementById(id).classList.add('active'); }
+function hide(id){ document.getElementById(id).classList.remove('active'); }
+
+function setLobbyMsg(msg,cls){
+  var el=document.getElementById('lobbyMsg');
+  el.className='badge '+(cls||'badge-info');
+  el.innerHTML='<span>'+msg+'</span>';
+}
+
+function flash(msg,type){
+  var bar=document.getElementById('flashBar');
+  var bg={ok:'#15803d',err:'#b91c1c',warn:'#b45309',info:'#1a5fa8'};
+  bar.style.background=bg[type]||bg.info;
+  bar.style.color='white';
+  bar.textContent=msg;
+  bar.classList.add('show');
+  clearTimeout(bar._t);
+  bar._t=setTimeout(function(){ bar.classList.remove('show'); },2200);
+}
+
+function addLog(msg){
+  if(!G) return;
+  if(!Array.isArray(G.log)) G.log=[];
+  G.log.unshift(msg);
+  if(G.log.length>60) G.log.length=60;
+}
+
+// ══════════════════════════════════════════════════════════
+// BUTTON WIRING
+// ══════════════════════════════════════════════════════════
+function wireButtons(){
+  document.getElementById('btnCreate').onclick=doCreate;
+  document.getElementById('btnShowJoin').onclick=function(){
+    var s=document.getElementById('joinSection');
+    s.style.display=s.style.display==='none'?'block':'none';
+  };
+  document.getElementById('btnJoin').onclick=doJoin;
+  document.getElementById('btnCopy').onclick=doCopy;
+  document.getElementById('btnShare').onclick=doShare;
+  document.getElementById('btnStart').onclick=doStart;
+  document.getElementById('btnCancel').onclick=doLeave;
+}
+
+// ══════════════════════════════════════════════════════════
+// CREATE ROOM
+// ══════════════════════════════════════════════════════════
+function doCreate(){
+  var name=document.getElementById('myName').value.trim();
+  if(!name){ setLobbyMsg('Please enter your name.','badge-error'); return; }
+  myName=name; myId=uid(); isHost=true; roomCode=genCode();
+  roomRef=db.ref('ccg/'+roomCode);
+  roomRef.set({
+    status:'waiting', host:myId,
+    players:{ [myId]:{id:myId,name:name,joined:Date.now()} }
+  }).then(function(){
+    document.getElementById('codeDisplay').textContent=roomCode;
+    hide('s1'); show('s2');
+    listenWaiting();
+  }).catch(function(e){ setLobbyMsg('Error: '+e.message,'badge-error'); });
+}
+
+// ══════════════════════════════════════════════════════════
+// JOIN ROOM
+// ══════════════════════════════════════════════════════════
+function doJoin(){
+  var name=document.getElementById('myName').value.trim();
+  var code=document.getElementById('joinCode').value.trim().toUpperCase();
+  if(!name){ setLobbyMsg('Please enter your name.','badge-error'); return; }
+  if(code.length!==6){ setLobbyMsg('Enter a valid 6-character room code.','badge-error'); return; }
+  myName=name; myId=uid(); isHost=false; roomCode=code;
+  roomRef=db.ref('ccg/'+roomCode);
+  roomRef.once('value').then(function(snap){
+    if(!snap.exists()) return Promise.reject('Room not found. Check the code and try again.');
+    var d=snap.val();
+    if(d.status!=='waiting') return Promise.reject('This game has already started.');
+    var count=Object.keys(d.players||{}).length;
+    if(count>=4) return Promise.reject('Room is full (max 4 players).');
+    return roomRef.child('players/'+myId).set({id:myId,name:name,joined:Date.now()});
+  }).then(function(){
+    document.getElementById('codeDisplay').textContent=roomCode;
+    hide('s1'); show('s2');
+    listenWaiting();
+  }).catch(function(e){
+    setLobbyMsg(typeof e==='string'?e:e.message,'badge-error');
+  });
+}
+
+// ══════════════════════════════════════════════════════════
+// COPY / SHARE
+// ══════════════════════════════════════════════════════════
+function doCopy(){
+  if(navigator.clipboard) navigator.clipboard.writeText(roomCode);
+  var b=document.getElementById('btnCopy');
+  b.textContent='✅ Copied!';
+  setTimeout(function(){ b.textContent='📋 Copy Code'; },2000);
+}
+function doShare(){
+  if(navigator.share){
+    navigator.share({ title:'Countries & Capitals', text:'Join my game! Code: '+roomCode,
+      url:location.href });
+  } else doCopy();
+}
+
+// ══════════════════════════════════════════════════════════
+// LEAVE
+// ══════════════════════════════════════════════════════════
+function doLeave(){
+  if(roomRef) roomRef.remove();
+  location.reload();
+}
+
+// ══════════════════════════════════════════════════════════
+// WAITING ROOM LISTENER
+// ══════════════════════════════════════════════════════════
+function listenWaiting(){
+  roomRef.on('value',function(snap){
+    if(!snap.exists()) return;
+    var d=snap.val();
+
+    if(d.status==='playing'&&d.gameState){
+      roomRef.off();
+      enterGame(dc(d.gameState));
+      return;
+    }
+
+    var players=Object.values(d.players||{}).sort(function(a,b){ return a.joined-b.joined; });
+    var n=players.length;
+
+    var pdiv=document.getElementById('waitPlayers');
+    if(pdiv){
+      pdiv.innerHTML='<div style="font-size:.72rem;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:.07em;margin-bottom:.35rem;">Players in room ('+n+'/4)</div>'
+        +players.map(function(p){
+          return '<div style="display:flex;align-items:center;gap:.4rem;padding:.2rem 0;font-size:.83rem;">'
+            +'<span class="dot"></span>'
+            +'<span style="font-weight:600;">'+p.name+'</span>'
+            +(p.id===myId?'<span class="you-tag">YOU</span>':'')
+            +(p.id===d.host?'<span style="font-size:.6rem;color:var(--gold);font-weight:700;margin-left:.15rem;">HOST</span>':'')
+            +'</div>';
+        }).join('');
+    }
+
+    var wm=document.getElementById('waitMsg');
+    if(wm){
+      wm.className='badge badge-success';
+      wm.innerHTML='<span class="dot dot-blink"></span><span>'
+        +n+' player'+(n!==1?'s':'')+' connected. '
+        +(isHost?'Press Start when ready (need 2+).':'Waiting for host to start…')
+        +'</span>';
+    }
+
+    var sb=document.getElementById('btnStart');
+    if(sb) sb.disabled=!(isHost&&n>=2);
+  });
+}
+
+// ══════════════════════════════════════════════════════════
+// START GAME (host only)
+// ══════════════════════════════════════════════════════════
+function doStart(){
+  if(!isHost) return;
+  roomRef.once('value').then(function(snap){
+    var d=snap.val();
+    var players=Object.values(d.players||{}).sort(function(a,b){ return a.joined-b.joined; });
+    var n=players.length;
+
+    // Build full 52-card deck
+    var deck=shuffle(
+      PAIRS.map(function(p,i){ return {id:'c'+i,type:'country',val:i,display:p.country,pairId:'k'+i}; })
+      .concat(PAIRS.map(function(p,i){ return {id:'k'+i,type:'capital',val:i,display:p.capital,pairId:'c'+i}; }))
+    );
+
+    // Deal evenly
+    var hands={};
+    players.forEach(function(p){ hands[p.id]=[]; });
+    deck.forEach(function(card,i){ hands[players[i%n].id].push(card); });
+
+    var playerOrder=players.map(function(p){ return p.id; });
+    var removedPairs={}, matchingDone={};
+    playerOrder.forEach(function(pid){ removedPairs[pid]=[]; matchingDone[pid]=false; });
+
+    var gs={
+      phase:'matching',
+      players:d.players,
+      playerOrder:playerOrder,
+      hands:hands,
+      removedPairs:removedPairs,
+      matchingDone:matchingDone,
+      matchingIndex:0,
+      revealer:playerOrder[0],
+      revealedCard:null,
+      revealedBy:null,
+      checkingIndex:null,
+      winners:[],
+      log:['🎮 Game started! Phase 1: Match your country ↔ capital pairs before passing.']
+    };
+
+    return roomRef.update({status:'playing',gameState:gs});
+  }).catch(function(e){ flash('Start error: '+e.message,'err'); });
+}
+
+// ══════════════════════════════════════════════════════════
+// ENTER GAME
+// ══════════════════════════════════════════════════════════
+function enterGame(gs){
+  G=gs;
+  normalizeState(G);
+  selCard=null;
+  hide('s1'); hide('s2'); show('s3');
+  gameRef=db.ref('ccg/'+roomCode+'/gameState');
+  gameRef.on('value',function(snap){
+    if(!snap.exists()) return;
+    var prevPhase=G?G.phase:null;
+    G=dc(snap.val());
+    // Firebase converts JS arrays to objects with numeric keys in nested structures.
+    // Normalize everything back to arrays after every read.
+    normalizeState(G);
+    if(prevPhase!==G.phase) selCard=null;
+    render();
+  });
+}
+
+// Firebase Realtime DB converts nested JS arrays to objects {0:x,1:y,...}.
+// This restores them to proper arrays after every read.
+function toArr(v){
+  if(!v) return [];
+  if(Array.isArray(v)) return v;
+  // Object with numeric keys → array
+  var keys=Object.keys(v);
+  if(keys.length===0) return [];
+  return keys.sort(function(a,b){return a-b;}).map(function(k){return v[k];});
+}
+function normalizeState(gs){
+  if(!gs) return;
+  gs.playerOrder=toArr(gs.playerOrder);
+  gs.winners=toArr(gs.winners);
+  gs.log=toArr(gs.log);
+  if(gs.hands){
+    Object.keys(gs.hands).forEach(function(pid){
+      gs.hands[pid]=toArr(gs.hands[pid]);
+    });
+  }
+  if(gs.removedPairs){
+    Object.keys(gs.removedPairs).forEach(function(pid){
+      gs.removedPairs[pid]=toArr(gs.removedPairs[pid]);
+    });
+  }
+}
+
+function pushState(){
+  if(!gameRef) return Promise.resolve();
+  var gs=dc(G);
+  gs.log=(gs.log||[]).slice(0,50);
+  return gameRef.set(gs).catch(function(e){ console.error('Push error:',e); });
+}
+
+// ══════════════════════════════════════════════════════════
+// RENDER ROUTER
+// ══════════════════════════════════════════════════════════
+function render(){
+  var area=document.getElementById('s3');
+  area.innerHTML='';
+  if(!G){ area.appendChild(mk('div','badge badge-warn','⏳ Loading game…')); return; }
+  if(G.phase==='done'){ renderDone(area); return; }
+
+  // Live bar
+  var bar=mk('div','phase-banner');
+  bar.innerHTML='<span class="dot dot-blink" style="margin-right:.4rem;vertical-align:middle;"></span>'
+    +'Live · Room <span class="ph">'+roomCode+'</span>';
+  area.appendChild(bar);
+
+  if(G.phase==='matching') renderMatching(area);
+  else renderPlaying(area);
+}
+
+// ══════════════════════════════════════════════════════════
+// PHASE 1 — MATCHING
+// ══════════════════════════════════════════════════════════
+function renderMatching(area){
+  console.log('[PHASE1] myId=',myId,'playerOrder=',G.playerOrder,'matchingDone=',G.matchingDone);
+  console.log('[PHASE1] hands type:', typeof G.hands, G.hands ? typeof G.hands[myId] : 'no hands');
+  if(G.hands && G.hands[myId]) console.log('[PHASE1] myHand isArray:', Array.isArray(G.hands[myId]), 'len:', G.hands[myId].length !== undefined ? G.hands[myId].length : Object.keys(G.hands[myId]).length);
+  // Transition check
+  var allDone=G.playerOrder.every(function(pid){ return G.matchingDone[pid]; });
+  if(allDone){
+    G.phase='playing';
+    G.revealer=nextRevealer(null);
+    G.revealedCard=null; G.revealedBy=null; G.checkingIndex=null;
+    addLog('✅ All players finished matching! Phase 2: Reveal & Match begins.');
+    pushState(); return;
+  }
+
+  // Find current player (always scan from 0)
+  var ci=0;
+  while(ci<G.playerOrder.length&&G.matchingDone[G.playerOrder[ci]]) ci++;
+  if(ci>=G.playerOrder.length){ pushState(); return; }
+  G.matchingIndex=ci;
+  var curPid=G.playerOrder[ci];
+  var isMe=curPid===myId;
+
+  // Phase banner
+  var pb=mk('div','');
+  pb.innerHTML='<div class="badge '+(isMe?'badge-info':'badge-warn')+'" style="margin-bottom:.5rem;">'
+    +(isMe
+      ? '👤 <b>Your turn</b> — click a country then its matching capital'
+      : '⏳ Waiting for <b>'+getName(curPid)+'</b> to finish matching…')
+    +'</div>';
+  area.appendChild(pb);
+
+  // Players overview
+  var pg=mk('div','player-grid');
+  G.playerOrder.forEach(function(pid){
+    var done=G.matchingDone[pid];
+    var isCur=pid===curPid&&!done;
+    var pc=mk('div','player-chip'+(isCur?' active':'')+(done?' won':''));
+    pc.innerHTML='<div class="pname">'+getName(pid)+(pid===myId?'<span class="you-tag">YOU</span>':'')+'</div>'
+      +'<div class="pstat">'+(done?'✅ Done':'🃏 '+handLen(pid)+' cards · '+pairsLen(pid)+' pairs')+'</div>';
+    pg.appendChild(pc);
+  });
+  area.appendChild(pg);
+
+  // My hand (interactive if my turn)
+  var myHand=G.hands[myId]||[];
+  if(isMe&&!G.matchingDone[myId]){
+    var hw=mk('div','hand-wrap');
+    hw.innerHTML='<div class="hand-header"><span>🖐 Your Hand</span><span>'+myHand.length+' cards</span></div>';
+    var cf=mk('div','cards-grid');
+    myHand.forEach(function(card){
+      var isSel=selCard&&selCard.id===card.id;
+      var cel=mk('div','card card-'+card.type+(isSel?' selected':''));
+      cel.innerHTML='<span class="card-type-label">'+(card.type==='country'?'🌍':'🏛️')+'</span>'+card.display;
+      cel.onclick=(function(c){ return function(){ onMatchClick(c); }; })(card);
+      cf.appendChild(cel);
+    });
+    hw.appendChild(cf);
+    area.appendChild(hw);
+    if(selCard){
+      area.appendChild(mk('div','badge badge-info',
+        '✨ Selected: "<b>'+selCard.display+'</b>" — now click its '+
+        (selCard.type==='country'?'capital':'country')));
+    }
+    var db2=mk('button','btn btn-gold btn-w');
+    db2.style.marginTop='.2rem';
+    db2.textContent='✅ Done Matching — Pass Turn';
+    db2.onclick=finishMatching;
+    area.appendChild(db2);
+  } else if(G.matchingDone[myId]){
+    area.appendChild(mk('div','badge badge-success','✅ You\'re done! Waiting for other players…'));
+    if(myHand.length>0) renderReadonlyHand(area,myHand,'Your remaining cards');
+  } else if(myHand.length>0){
+    renderReadonlyHand(area,myHand,'🖐 Your Hand (not your turn)');
+  }
+
+  renderPairs(area);
+  renderLog(area);
+  renderLeaveBtn(area);
+}
+
+function onMatchClick(card){
+  console.log('[MATCH] clicked:', card.id, card.display, '| selCard:', selCard?selCard.id:'null');
+  console.log('[MATCH] pairId check:', selCard?selCard.pairId:'N/A', '=== card.id:', card.id, '->', selCard?selCard.pairId===card.id:'N/A');
+  if(!selCard){ selCard=card; render(); return; }
+  if(selCard.id===card.id){ selCard=null; render(); return; }
+  if(selCard.pairId===card.id){
+    // Match!
+    var country=card.type==='country'?card.display:selCard.display;
+    var capital=card.type==='capital'?card.display:selCard.display;
+    var rp=G.removedPairs[myId]||[];
+    rp.push({country:country,capital:capital});
+    G.removedPairs[myId]=rp;
+    G.hands[myId]=G.hands[myId].filter(function(c){
+      return c.id!==selCard.id&&c.id!==card.id;
+    });
+    addLog('✅ '+myName+' matched: '+country+' ↔ '+capital);
+    selCard=null;
+    pushState();
+    flash('✅ Matched: '+country+' ↔ '+capital,'ok');
+  } else {
+    selCard=card; render();
+    flash('❌ Not a match! Try another.','err');
+  }
+}
+
+function finishMatching(){
+  G.matchingDone[myId]=true;
+  addLog(myName+' finished matching. '+handLen(myId)+' card(s) carry into Phase 2.');
+  selCard=null;
+  pushState();
+}
+
+// ══════════════════════════════════════════════════════════
+// PHASE 2 — REVEAL & MATCH
+// ══════════════════════════════════════════════════════════
+function renderPlaying(area){
+  checkWinners();
+  if(G.phase==='done'){ pushState(); return; }
+
+  var revPid=G.revealer;
+  var amRev=revPid===myId&&!G.revealedCard;
+  var checker=G.checkingIndex!=null?G.playerOrder[G.checkingIndex]:null;
+  var amCheck=checker===myId&&!!G.revealedCard;
+
+  // Status message
+  var sMsg='',sCls='badge-warn';
+  if(G.revealedCard){
+    if(amCheck){ sMsg='👤 <b>Do you have the match</b> for "'+G.revealedCard.display+'"? Click it or pass.'; sCls='badge-info'; }
+    else if(checker){ sMsg='⏳ <b>'+getName(checker)+'</b> is checking for a match…'; }
+    else { sMsg='⏳ Finding who has the match…'; }
+  } else {
+    if(amRev){ sMsg='👤 <b>Your turn</b> — click a card from your hand to reveal it.'; sCls='badge-info'; }
+    else { sMsg='⏳ Waiting for <b>'+getName(revPid)+'</b> to reveal a card…'; }
+  }
+  area.appendChild(mk('div','badge '+sCls,sMsg));
+
+  // Players
+  var pg=mk('div','player-grid');
+  G.playerOrder.forEach(function(pid){
+    var isW=G.winners.indexOf(pid)>-1;
+    var isRv=pid===revPid&&!G.revealedCard;
+    var isCk=pid===checker&&!!G.revealedCard;
+    var pc=mk('div','player-chip'+(isRv||isCk?' active':'')+(isW?' won':''));
+    pc.innerHTML='<div class="pname">'+getName(pid)
+      +(pid===myId?'<span class="you-tag">YOU</span>':'')
+      +(isW?'<span class="won-tag">🏆</span>':'')+'</div>'
+      +'<div class="pstat">'+(isW?'No cards left!':'🃏 '+handLen(pid)+' cards')+'</div>';
+    pg.appendChild(pc);
+  });
+  area.appendChild(pg);
+
+  // Revealed card display
+  if(G.revealedCard){
+    var rz=mk('div','revealed-zone');
+    rz.innerHTML='<div class="revealed-label">'+getName(G.revealedBy)+' revealed</div>';
+    var rc=mk('div','revealed-card');
+    rc.textContent=G.revealedCard.display;
+    rz.appendChild(rc);
+    area.appendChild(rz);
+  }
+
+  var myHand=G.hands[myId]||[];
+
+  // Revealer's interactive hand
+  if(amRev&&myHand.length>0){
+    var hw=mk('div','hand-wrap');
+    hw.innerHTML='<div class="hand-header"><span>🖐 Your Hand — tap to reveal</span><span>'+myHand.length+' cards</span></div>';
+    var cf=mk('div','cards-grid');
+    myHand.forEach(function(card){
+      var cel=mk('div','card card-'+card.type);
+      cel.innerHTML='<span class="card-type-label">'+(card.type==='country'?'🌍':'🏛️')+'</span>'+card.display;
+      cel.onclick=(function(c){ return function(){ doReveal(c); }; })(card);
+      cf.appendChild(cel);
+    });
+    hw.appendChild(cf);
+    area.appendChild(hw);
+  }
+
+  // Checker's interactive hand
+  if(amCheck&&myHand.length>0){
+    var hw3=mk('div','hand-wrap');
+    hw3.innerHTML='<div class="hand-header"><span>🖐 Your Hand — tap the match</span><span>'+myHand.length+' cards</span></div>';
+    var cf3=mk('div','cards-grid');
+    myHand.forEach(function(card){
+      var cel=mk('div','card card-'+card.type);
+      cel.innerHTML='<span class="card-type-label">'+(card.type==='country'?'🌍':'🏛️')+'</span>'+card.display;
+      cel.onclick=(function(c){ return function(){ doCheck(c); }; })(card);
+      cf3.appendChild(cel);
+    });
+    hw3.appendChild(cf3);
+    area.appendChild(hw3);
+    var pb2=mk('button','btn btn-ghost btn-sm');
+    pb2.textContent='❌ No match — Pass';
+    pb2.style.marginTop='.35rem';
+    pb2.onclick=doPass;
+    area.appendChild(pb2);
+  }
+
+  // Readonly hand (spectating)
+  if(!amRev&&!amCheck&&myHand.length>0&&G.winners.indexOf(myId)===-1){
+    renderReadonlyHand(area,myHand,'🖐 Your Hand (waiting)');
+  }
+
+  renderPairs(area);
+  renderLog(area);
+  renderLeaveBtn(area);
+}
+
+// ══════════════════════════════════════════════════════════
+// GAME ACTIONS
+// ══════════════════════════════════════════════════════════
+function doReveal(card){
+  G.revealedCard=card;
+  G.revealedBy=myId;
+  addLog(myName+' revealed: "'+card.display+'"');
+  var myIdx=G.playerOrder.indexOf(myId);
+  G.checkingIndex=nextCheckerIdx(myIdx,[myId]);
+  if(G.checkingIndex===-1){ doNoMatch(); return; }
+  pushState();
+}
+
+function doCheck(card){
+  if(isPair(card,G.revealedCard)){
+    doMatchCards(card,myId);
+  } else {
+    flash('❌ "'+card.display+'" doesn\'t match. Try another or pass.','err');
+  }
+}
+
+function doPass(){
+  var curPid=G.playerOrder[G.checkingIndex];
+  addLog(getName(curPid)+' — no match, passing.');
+  var excl=buildExcl(); excl.push(curPid);
+  var next=nextCheckerIdx(G.checkingIndex,excl);
+  if(next===-1){ doNoMatch(); }
+  else{ G.checkingIndex=next; pushState(); }
+}
+
+function doMatchCards(myCard,matcherPid){
+  var revCard=G.revealedCard, revPid=G.revealedBy;
+  G.hands[matcherPid]=(G.hands[matcherPid]||[]).filter(function(c){ return c.id!==myCard.id; });
+  G.hands[revPid]=(G.hands[revPid]||[]).filter(function(c){ return c.id!==revCard.id; });
+  if(!G.removedPairs[matcherPid]) G.removedPairs[matcherPid]=[];
+  G.removedPairs[matcherPid].push({
+    country:myCard.type==='country'?myCard.display:revCard.display,
+    capital:myCard.type==='capital'?myCard.display:revCard.display
+  });
+  addLog('✅ '+getName(matcherPid)+' matched "'+myCard.display+'" ↔ "'+revCard.display+'"');
+  G.revealedCard=null; G.revealedBy=null; G.checkingIndex=null;
+  G.revealer=matcherPid;
+  if(handLen(matcherPid)===0) G.revealer=nextRevealer(matcherPid);
+  checkWinners();
+  pushState();
+}
+
+function doNoMatch(){
+  addLog('No match for "'+G.revealedCard.display+'". Card returns to '+getName(G.revealedBy)+'.');
+  var prev=G.revealedBy;
+  G.revealedCard=null; G.revealedBy=null; G.checkingIndex=null;
+  G.revealer=nextRevealer(prev);
+  checkWinners();
+  pushState();
+}
+
+function checkWinners(){
+  if(G.phase!=='playing'&&G.phase!=='done') return;
+  G.playerOrder.forEach(function(pid){
+    if(G.winners.indexOf(pid)===-1&&handLen(pid)===0){
+      G.winners.push(pid);
+      addLog('🏆 '+getName(pid)+' emptied their hand!');
+    }
+  });
+  var withCards=G.playerOrder.filter(function(pid){ return handLen(pid)>0; });
+  if(withCards.length<=1) G.phase='done';
+}
+
+// ══════════════════════════════════════════════════════════
+// DONE SCREEN
+// ══════════════════════════════════════════════════════════
+function renderDone(area){
+  checkWinners();
+  var ranked=G.playerOrder.slice().sort(function(a,b){ return handLen(a)-handLen(b); });
+  var maxC=Math.max.apply(null,G.playerOrder.map(function(p){ return handLen(p); }));
+  var topW=G.winners[0]||ranked[0];
+
+  // Winner hero
+  var hero=mk('div','winner-hero');
+  hero.innerHTML='<div class="winner-trophy">🏆</div>'
+    +'<div class="winner-name">'+getName(topW)+'</div>'
+    +'<div class="winner-sub">First to empty their hand · Game over!</div>';
+  area.appendChild(hero);
+
+  // Scores
+  var panel=mk('div','panel');
+  panel.innerHTML='<h2>Final Scoreboard</h2>'
+    +'<table class="scores-table"><thead><tr>'
+    +'<th>Player</th><th>Cards Left</th><th>Pairs</th><th>Result</th>'
+    +'</tr></thead><tbody>'
+    +ranked.map(function(pid){
+      var isW=G.winners.indexOf(pid)>-1;
+      var cl=handLen(pid);
+      var isL=cl===maxC&&!isW&&maxC>0;
+      return '<tr class="'+(isW?'winner-row':'')+'">'
+        +'<td>'+getName(pid)+(pid===myId?'<span class="you-tag">YOU</span>':'')+'</td>'
+        +'<td>'+cl+'</td>'
+        +'<td>'+pairsLen(pid)+'</td>'
+        +'<td>'+(isW?'🏆 Winner':isL?'❌ Loser':'😐 Out')+'</td>'
+        +'</tr>';
+    }).join('')
+    +'</tbody></table>';
+
+  // All matched pairs
+  var allPairs=[];
+  G.playerOrder.forEach(function(pid){
+    (G.removedPairs[pid]||[]).forEach(function(p){
+      allPairs.push({player:getName(pid),pair:p});
+    });
+  });
+  if(allPairs.length){
+    panel.innerHTML+='<div class="divider" style="margin:.8rem 0 .5rem;">Matched Pairs</div>'
+      +'<div>'+allPairs.map(function(x){
+        return '<span class="pair-pill">'+x.pair.country+' ↔ '+x.pair.capital+'</span>';
+      }).join('')+'</div>';
+  }
+  area.appendChild(panel);
+
+  // Log
+  if(G.log&&G.log.length){
+    var lp=mk('div','panel panel-sm');
+    lp.innerHTML='<div style="font-size:.73rem;font-weight:700;color:var(--gray);margin-bottom:.4rem;">📜 Game Log</div>';
+    var lb=mk('div','log-box');
+    lb.innerHTML=G.log.map(function(l){ return '<div>'+l+'</div>'; }).join('');
+    lp.appendChild(lb);
+    area.appendChild(lp);
+  }
+
+  var playAgainBtn=mk('button','btn btn-navy btn-w');
+  playAgainBtn.textContent='🔄 Play Again';
+  playAgainBtn.onclick=function(){ location.reload(); };
+  area.appendChild(playAgainBtn);
+}
+
+// ══════════════════════════════════════════════════════════
+// SHARED UI HELPERS
+// ══════════════════════════════════════════════════════════
+function renderReadonlyHand(area,hand,label){
+  var hw=mk('div','hand-wrap');
+  hw.innerHTML='<div class="hand-header"><span>'+label+'</span><span>'+hand.length+' cards</span></div>';
+  var cf=mk('div','cards-grid');
+  hand.forEach(function(card){
+    var cel=mk('div','card card-'+card.type+' readonly');
+    cel.innerHTML='<span class="card-type-label">'+(card.type==='country'?'🌍':'🏛️')+'</span>'+card.display;
+    cf.appendChild(cel);
+  });
+  hw.appendChild(cf);
+  area.appendChild(hw);
+}
+
+function renderPairs(area){
+  var hasPairs=G.playerOrder.some(function(pid){ return (G.removedPairs[pid]||[]).length>0; });
+  if(!hasPairs) return;
+  var pw=mk('div','pairs-wrap');
+  pw.innerHTML='<div class="pairs-title">✅ Matched Pairs</div>';
+  G.playerOrder.forEach(function(pid){
+    var pairs=G.removedPairs[pid]||[];
+    if(!pairs.length) return;
+    var row=mk('div','');
+    row.innerHTML='<div class="pair-owner">'+getName(pid)+(pid===myId?' (you)':'')+':</div>';
+    pairs.forEach(function(p){
+      var pill=mk('span','pair-pill');
+      pill.textContent=p.country+' ↔ '+p.capital;
+      row.appendChild(pill);
+    });
+    pw.appendChild(row);
+  });
+  area.appendChild(pw);
+}
+
+function renderLog(area){
+  if(!(G.log&&G.log.length)) return;
+  var wrap=mk('div','');
+  wrap.innerHTML='<div style="font-size:.7rem;font-weight:700;color:var(--gray);margin-bottom:.25rem;">📜 Game Log</div>';
+  var lb=mk('div','log-box');
+  lb.innerHTML=G.log.slice(0,12).map(function(l){ return '<div>'+l+'</div>'; }).join('');
+  wrap.appendChild(lb);
+  area.appendChild(wrap);
+}
+
+function renderLeaveBtn(area){
+  var btn=mk('button','btn btn-ghost btn-sm');
+  btn.textContent='🚪 Leave Game';
+  btn.style.marginTop='.25rem';
+  btn.onclick=function(){ location.reload(); };
+  area.appendChild(btn);
+}
+
+// ══════════════════════════════════════════════════════════
+// HELPERS
+// ══════════════════════════════════════════════════════════
+function isPair(a,b){ return a.pairId===b.id||b.pairId===a.id; }
+function getName(pid){ return (G.players[pid]||{}).name||'?'; }
+function handLen(pid){ return (G.hands[pid]||[]).length; }
+function pairsLen(pid){ return (G.removedPairs[pid]||[]).length; }
+
+function nextRevealer(fromPid){
+  var order=G.playerOrder;
+  var fi=fromPid?order.indexOf(fromPid):-1;
+  for(var i=1;i<=order.length;i++){
+    var idx=(fi+i)%order.length;
+    var pid=order[idx];
+    if(handLen(pid)>0&&G.winners.indexOf(pid)===-1) return pid;
+  }
+  return G.playerOrder[0];
+}
+
+function buildExcl(){
+  return G.playerOrder.filter(function(pid){
+    return pid===G.revealedBy||handLen(pid)===0;
+  });
+}
+
+function nextCheckerIdx(fromIdx,excl){
+  excl=excl||[];
+  var order=G.playerOrder;
+  for(var i=1;i<=order.length;i++){
+    var idx=(fromIdx+i)%order.length;
+    var pid=order[idx];
+    if(excl.indexOf(pid)===-1&&handLen(pid)>0) return idx;
+  }
+  return -1;
+}
+</script>
+</body>
+</html>
